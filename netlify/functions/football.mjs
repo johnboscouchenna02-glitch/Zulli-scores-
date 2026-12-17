@@ -1,7 +1,7 @@
 const API_BASE = "https://v3.football.api-sports.io";
 const TIMEZONE = "Africa/Lagos";
 
-function getNigeriaDate() {
+function getNigeriaDate(offset = 0) {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: TIMEZONE,
     year: "numeric",
@@ -12,7 +12,32 @@ function getNigeriaDate() {
   const values = {};
   parts.forEach(p => values[p.type] = p.value);
 
-  return `${values.year}-${values.month}-${values.day}`;
+  const date = new Date(
+    `${values.year}-${values.month}-${values.day}T12:00:00Z`
+  );
+
+  date.setUTCDate(date.getUTCDate() + offset);
+
+  return date.toISOString().slice(0, 10);
+}
+
+const FINISHED_STATUSES = [
+  "FT",
+  "AET",
+  "PEN",
+  "AWD",
+  "WO"
+];
+
+function sortMatches(matches, type) {
+  return matches.sort((a, b) => {
+    const dateA = new Date(a.fixture.date).getTime();
+    const dateB = new Date(b.fixture.date).getTime();
+
+    return type === "finished"
+      ? dateB - dateA
+      : dateA - dateB;
+  });
 }
 
 export default async function handler(request) {
@@ -43,22 +68,30 @@ export default async function handler(request) {
     });
 
     switch (type) {
+
+      // LIVE MATCHES
       case "live":
         params.set("live", "all");
         break;
 
+      // TODAY'S MATCHES
       case "today":
         params.set("date", getNigeriaDate());
         break;
 
+      // TODAY THROUGH THE NEXT 30 DAYS
       case "upcoming":
-        params.set("next", "50");
+        params.set("from", getNigeriaDate(0));
+        params.set("to", getNigeriaDate(30));
         break;
 
+      // COMPLETED MATCHES FROM THE PREVIOUS 30 DAYS
       case "finished":
-        params.set("last", "50");
+        params.set("from", getNigeriaDate(-30));
+        params.set("to", getNigeriaDate(0));
         break;
 
+      // MATCH CENTRE
       case "details": {
         const id = url.searchParams.get("id");
         const section = url.searchParams.get("section");
@@ -116,8 +149,7 @@ export default async function handler(request) {
 
       return Response.json(
         {
-          error: "Football API request failed: " +
-            JSON.stringify(details),
+          error: "Football API request failed.",
           details,
           upstreamStatus: response.status
         },
@@ -131,22 +163,52 @@ export default async function handler(request) {
     ) {
       return Response.json(
         {
-          error: "Football API error: " +
-            JSON.stringify(data.errors),
+          error: "Football API returned an error.",
           details: data.errors
         },
         { status: 502 }
       );
     }
 
-    return Response.json(data, {
-      status: 200,
-      headers: {
-        "Cache-Control": type === "details"
-          ? "public, max-age=30"
-          : "no-store"
+    let results = data.response || [];
+
+    // KEEP ONLY COMPLETED MATCHES
+    if (type === "finished") {
+      results = results.filter(match =>
+        FINISHED_STATUSES.includes(
+          match.fixture?.status?.short
+        )
+      );
+    }
+
+    // KEEP ONLY MATCHES THAT HAVE NOT FINISHED
+    if (type === "upcoming") {
+      results = results.filter(match => {
+        const status = match.fixture?.status?.short;
+
+        return status === "NS" || status === "TBD";
+      });
+    }
+
+    if (type === "upcoming" || type === "finished") {
+      results = sortMatches(results, type);
+    }
+
+    return Response.json(
+      {
+        ...data,
+        results: results.length,
+        response: results
+      },
+      {
+        status: 200,
+        headers: {
+          "Cache-Control": type === "details"
+            ? "public, max-age=30"
+            : "no-store"
+        }
       }
-    });
+    );
 
   } catch (error) {
     return Response.json(
