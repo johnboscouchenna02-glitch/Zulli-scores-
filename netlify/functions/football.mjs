@@ -42,7 +42,6 @@ export default async function handler(request) {
       timezone: TIMEZONE
     });
 
-    // MATCH LISTS
     switch (type) {
       case "live":
         params.set("live", "all");
@@ -60,7 +59,6 @@ export default async function handler(request) {
         params.set("last", "50");
         break;
 
-      // MATCH CENTRE DETAILS
       case "details": {
         const id = url.searchParams.get("id");
         const section = url.searchParams.get("section");
@@ -86,6 +84,8 @@ export default async function handler(request) {
         }
 
         endpoint = endpoints[section];
+
+        params.delete("timezone");
         params.set("fixture", id);
 
         break;
@@ -98,7 +98,6 @@ export default async function handler(request) {
         );
     }
 
-    // REQUEST FOOTBALL API
     const response = await fetch(
       `${API_BASE}${endpoint}?${params.toString()}`,
       {
@@ -113,12 +112,16 @@ export default async function handler(request) {
     const data = await response.json();
 
     if (!response.ok) {
+      const details = data.errors || data.message || data;
+
       return Response.json(
         {
-          error: "Football API request failed.",
-          details: data
+          error: "Football API request failed: " +
+            JSON.stringify(details),
+          details,
+          upstreamStatus: response.status
         },
-        { status: response.status }
+        { status: 502 }
       );
     }
 
@@ -128,14 +131,14 @@ export default async function handler(request) {
     ) {
       return Response.json(
         {
-          error: "Football API returned an error.",
+          error: "Football API error: " +
+            JSON.stringify(data.errors),
           details: data.errors
         },
         { status: 502 }
       );
     }
 
-    // SUCCESS
     return Response.json(data, {
       status: 200,
       headers: {
