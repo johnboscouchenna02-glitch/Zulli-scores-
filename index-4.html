@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#07111f">
+<title>ZULLI SCORES | Live Football</title>
+<style>
+:root{--bg:#07111f;--panel:#101d2e;--card:#14243a;--blue:#1685ff;--cyan:#32c8ff;--text:#f3f7ff;--muted:#8b9bb0;--line:rgba(255,255,255,.08);--green:#25d995}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif;min-height:100vh;padding-bottom:82px}
+button,input{font:inherit}button{border:0;cursor:pointer}
+.app{max-width:680px;margin:auto;min-height:100vh}
+header{position:sticky;top:0;z-index:20;background:#091525;border-bottom:1px solid var(--line);padding:15px 16px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#087aff,#24c5ff);display:grid;place-items:center;font-weight:900;font-size:23px;box-shadow:0 4px 18px #1685ff44}
+.brand h1{font-size:18px;letter-spacing:1px}.brand small{display:block;color:var(--cyan);font-size:9px;letter-spacing:1.7px;margin-top:4px}
+.header-right{font-size:10px;color:var(--muted);text-align:right}.connection{display:flex;align-items:center;gap:5px;justify-content:flex-end;margin-top:5px}.dot{width:7px;height:7px;border-radius:50%;background:#e2a33b}.dot.ok{background:var(--green)}
+.page{display:none;padding:16px;animation:fade .2s ease}.page.active{display:block}@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.intro{margin:5px 0 18px}.intro h2{font-size:23px;margin-bottom:6px}.intro p,.muted{font-size:12px;color:var(--muted)}
+.hero{background:linear-gradient(120deg,#0751b9,#087fff,#123e81);border-radius:17px;padding:17px;margin-bottom:18px;position:relative;overflow:hidden}.hero:after{content:"⚽";position:absolute;right:4px;bottom:-20px;font-size:90px;opacity:.12}.hero-label{font-size:10px;letter-spacing:1.4px;font-weight:bold;margin-bottom:10px}.hero h3{font-size:17px;margin-bottom:7px}.hero p{font-size:11px;opacity:.9;line-height:1.5;max-width:85%}
+.search{display:flex;align-items:center;gap:9px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:17px}.search input{background:none;border:0;outline:0;color:white;width:100%;font-size:13px}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin:8px 0 12px}.section-head h3{font-size:16px}.section-head span{font-size:10px;color:var(--cyan)}
+.filters{display:flex;gap:8px;overflow:auto;scrollbar-width:none;margin-bottom:16px}.filters::-webkit-scrollbar{display:none}.filter{flex-shrink:0;padding:10px 15px;border-radius:10px;background:var(--panel);color:var(--muted);font-size:12px;font-weight:bold}.filter.active{background:var(--blue);color:white}
+.notice{background:#14243a;border:1px solid var(--line);border-radius:11px;padding:11px 12px;color:#b8c8da;font-size:11px;line-height:1.5;margin-bottom:14px}.notice.error{border-color:#a44b4b;color:#ffc2c2}.notice.success{border-color:#247d5b;color:#b5f5d8}
+.league{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:14px}.league-head{padding:12px;background:#14243a;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.league-title{display:flex;align-items:center;gap:9px}.league-title b{font-size:12px;display:block}.league-title small{font-size:10px;color:var(--muted);display:block;margin-top:3px}.league-title .flag{font-size:19px}.league-head small{font-size:10px;color:var(--muted)}
+.match{display:grid;grid-template-columns:48px 1fr 44px 32px;align-items:center;padding:13px 10px;border-bottom:1px solid var(--line);cursor:pointer}.match:last-child{border-bottom:0}.match:active{background:#1a304a}.time{font-size:10px;color:var(--muted)}.time.live{color:var(--green);font-weight:bold}.teams,.scores{display:flex;flex-direction:column;gap:9px}.team{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:bold}.team img{width:19px;height:19px;object-fit:contain}.team .fallback{width:19px;text-align:center}.scores{text-align:center;font-size:13px;font-weight:bold}.star{background:none;color:#71849b;font-size:19px}.star.on{color:#ffc94d}
+.empty{text-align:center;padding:42px 15px;color:var(--muted);font-size:13px;line-height:1.7}.empty strong{display:block;font-size:35px;margin-bottom:8px}
+.page-title{font-size:23px;margin:7px 0}.page-desc{font-size:12px;color:var(--muted);margin-bottom:20px}
+.comp{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;display:flex;align-items:center;gap:12px}.comp .flag{font-size:24px}.comp b{font-size:13px}.comp small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.comp button{margin-left:auto;background:none;color:var(--cyan)}
+.news{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:17px;margin-bottom:12px}.news .emoji{font-size:35px;margin-bottom:10px}.news small{color:var(--cyan);font-size:10px}.news h3{font-size:14px;margin:7px 0}.news p{font-size:11px;color:var(--muted);line-height:1.6}
+.bottom{position:fixed;z-index:30;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:680px;background:#0c192a;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:9px 4px 13px}.nav{background:none;color:#788ba2;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;min-width:55px}.nav i{font-style:normal;font-size:20px}.nav.active{color:var(--cyan)}
+.modal{display:none;position:fixed;inset:0;background:#000b;z-index:100;align-items:flex-end;justify-content:center}.modal.show{display:flex}.modal-box{width:100%;max-width:680px;max-height:85vh;overflow:auto;background:#101e30;border-radius:21px 21px 0 0;padding:18px 16px 32px}.close{display:block;margin-left:auto;width:32px;height:32px;border-radius:50%;background:#21334a;color:white}.modal-status{text-align:center;color:var(--green);font-size:11px;margin:12px 0}.modal-teams{display:flex;align-items:center;justify-content:space-around;text-align:center;margin:22px 0}.modal-team{flex:1}.modal-team img{width:42px;height:42px;object-fit:contain;display:block;margin:0 auto 8px}.modal-team b{font-size:12px}.modal-score{font-size:27px;font-weight:900;padding:0 10px}.detail-title{font-size:14px;margin:20px 0 10px}.detail-row{display:flex;justify-content:space-between;background:#192b40;padding:12px;border-radius:8px;margin-bottom:7px;font-size:12px}.toast{display:none;position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#183552;color:white;padding:11px 16px;border-radius:10px;font-size:12px;z-index:200;white-space:nowrap}
+@media(min-width:600px){.page{padding:22px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div class="brand"><div class="logo">Z</div><div><h1>ZULLI SCORES</h1><small>EVERY MATCH. EVERY MOMENT.</small></div></div>
+ <div class="header-right"><span id="clock">--:--</span><div class="connection"><span class="dot" id="statusDot"></span><span id="connectionText">Connecting</span></div></div>
+</header>
+
+<main id="home" class="page active">
+ <div class="intro"><h2>Football Centre ⚽</h2><p>Live scores, fixtures and results from around the world.</p></div>
+ <div class="hero"><div class="hero-label">ZULLI SCORES · LIVE FOOTBALL</div><h3>Every goal. Every result.</h3><p>Follow matches and competitions with football data powered by API-Football.</p></div>
+ <div class="search">⌕ <input id="searchInput" placeholder="Search teams or competitions..." oninput="renderMatches()"></div>
+ <div class="section-head"><h3>Matches</h3><span id="matchCount">LOADING</span></div>
+ <div class="filters">
+  <button class="filter active" data-filter="live" onclick="setFilter('live',this)">🔴 Live</button>
+  <button class="filter" data-filter="today" onclick="setFilter('today',this)">Today</button>
+  <button class="filter" data-filter="upcoming" onclick="setFilter('upcoming',this)">Upcoming</button>
+  <button class="filter" data-filter="finished" onclick="setFilter('finished',this)">Finished</button>
+ </div>
+ <div id="apiNotice" class="notice">Connecting to the football data service…</div>
+ <div id="matchContainer"><div class="empty"><strong>⚽</strong>Loading football matches…</div></div>
+</main>
+
+<section id="leagues" class="page">
+ <h2 class="page-title">Competitions</h2><p class="page-desc">Popular football competitions. Match availability depends on the API coverage.</p>
+ <div id="competitionContainer"></div>
+</section>
+<section id="favorites" class="page">
+ <h2 class="page-title">My Favourites ⭐</h2><p class="page-desc">Save teams using the star beside a match.</p>
+ <div id="favoriteContainer"></div>
+</section>
+<section id="news" class="page">
+ <h2 class="page-title">Football Updates</h2><p class="page-desc">Your football world in one place.</p>
+ <div class="news"><div class="emoji">🌍</div><small>ZULLI SCORES</small><h3>Football from around the world</h3><p>Live scores, fixtures and results are being supplied by API-Football. News headlines will be added in a later version.</p></div>
+ <div class="news"><div class="emoji">📡</div><small>DATA STATUS</small><h3 id="newsStatus">Waiting for connection</h3><p>Scores refresh automatically at a careful interval to respect the API request allowance.</p></div>
+</section>
+
+<nav class="bottom">
+ <button class="nav active" onclick="navigate('home',this)"><i>⚽</i>Scores</button>
+ <button class="nav" onclick="navigate('leagues',this)"><i>🏆</i>Leagues</button>
+ <button class="nav" onclick="navigate('favorites',this)"><i>⭐</i>Favourites</button>
+ <button class="nav" onclick="navigate('news',this)"><i>📰</i>Updates</button>
+</nav>
+<div class="modal" id="matchModal" onclick="if(event.target.id==='matchModal')hideModal()"><div class="modal-box"><button class="close" onclick="hideModal()">✕</button><div id="modalDetails"></div></div></div>
+<div class="toast" id="toast"></div>
+</div>
+
+<script>
+const API_URL='/.netlify/functions/football';
+const LEAGUES=[
+ ['🏴','Premier League','England'],['🇪🇸','La Liga','Spain'],['🇩🇪','Bundesliga','Germany'],
+ ['🇮🇹','Serie A','Italy'],['🇫🇷','Ligue 1','France'],['🌍','UEFA Champions League','World'],
+ ['🌍','UEFA Europa League','World'],['🇳🇬','NPFL','Nigeria']
+];
+let currentFilter='live',allMatches=[],favorites=JSON.parse(localStorage.getItem('zulli_favorites')||'[]'),lastUpdated=null,refreshTimer=null;
+const $=id=>document.getElementById(id);
+function escapeHTML(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function setConnection(ok,text){$('statusDot').className=ok?'dot ok':'dot';$('connectionText').textContent=text;$('newsStatus').textContent=text;}
+function setNotice(message,type=''){const n=$('apiNotice');n.className='notice '+type;n.textContent=message;}
+function navigate(page,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(page).classList.add('active');document.querySelectorAll('.nav').forEach(b=>b.classList.remove('active'));btn.classList.add('active');if(page==='favorites')renderFavorites();window.scrollTo(0,0);}
+function setFilter(filter,btn){currentFilter=filter;document.querySelectorAll('.filter').forEach(b=>b.classList.toggle('active',b===btn));loadMatches(filter);}
+function statusGroup(s){if(['1H','2H','HT','ET','BT','P','LIVE','INT','SUSP'].includes(s))return'live';if(['FT','AET','PEN','AWD','WO'].includes(s))return'finished';return'upcoming';}
+function mapFixture(x){const f=x.fixture||{},l=x.league||{},t=x.teams||{},g=x.goals||{},s=f.status||{};return{id:f.id,league:l.name||'Football',country:l.country||'',flag:'🌍',home:t.home?.name||'Home',away:t.away?.name||'Away',homeLogo:t.home?.logo||'',awayLogo:t.away?.logo||'',homeId:t.home?.id,awayId:t.away?.id,hs:g.home,as:g.away,elapsed:s.elapsed,short:s.short||'NS',long:s.long||'',date:f.date,venue:f.venue?.name||'',status:statusGroup(s.short||'NS'),round:l.round||''};}
+function clockText(m){if(m.status==='live')return m.short==='HT'?'HT':(m.elapsed!=null?m.elapsed+"'":m.short);if(m.status==='finished')return m.short||'FT';try{return new Date(m.date).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Lagos'});}catch(e){return'--:--';}}
+function crest(url,name){return url?`<img src="${escapeHTML(url)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'"><span class="fallback" style="display:none">⚽</span>`:`<span class="fallback">${escapeHTML((name||'⚽').slice(0,1).toUpperCase())}</span>`;}
+async function loadMatches(type=currentFilter){
+ $('matchContainer').innerHTML='<div class="empty"><strong>⚽</strong>Loading matches…</div>';
+ $('matchCount').textContent='UPDATING';
+ try{
+  const r=await fetch(`${API_URL}?type=${encodeURIComponent(type)}`,{headers:{'Accept':'application/json'}});
+  const data=await r.json();
+  if(!r.ok)throw new Error(data.error||`Request failed (${r.status})`);
+  allMatches=(data.response||[]).map(mapFixture);
+  lastUpdated=new Date();
+  setConnection(true,'API connected');
+  setNotice(`${allMatches.length} match(es) returned by API-Football · Updated ${lastUpdated.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}.`,'success');
+  renderMatches();
+  renderFavorites();
+ }catch(err){
+  setConnection(false,'Connection issue');
+  setNotice(err.message||'Could not load football data. Check deployment and API settings.','error');
+  $('matchCount').textContent='UNAVAILABLE';
+  $('matchContainer').innerHTML='<div class="empty"><strong>📡</strong>Football data could not be loaded.<br>Check that the Netlify function has deployed and the API key is saved correctly.<br><br><button class="filter active" onclick="loadMatches(currentFilter)">Try again</button></div>';
+ }
+}
+function renderMatches(){
+ const q=$('searchInput').value.trim().toLowerCase();
+ let list=allMatches.filter(m=>(m.home+' '+m.away+' '+m.league+' '+m.country).toLowerCase().includes(q));
+ $('matchCount').textContent=list.length+' MATCH'+(list.length===1?'':'ES');
+ if(!list.length){$('matchContainer').innerHTML=`<div class="empty"><strong>⚽</strong>${q?'No matching teams or competitions.':'No matches returned for this section right now.'}</div>`;return;}
+ const groups={};list.forEach(m=>(groups[m.league+'|'+m.country]??=[]).push(m));
+ $('matchContainer').innerHTML=Object.values(groups).map(group=>{
+  const m=group[0];return `<div class="league"><div class="league-head"><div class="league-title"><span class="flag">🌍</span><div><b>${escapeHTML(m.league)}</b><small>${escapeHTML(m.country)}</small></div></div><small>${group.length} MATCH${group.length===1?'':'ES'}</small></div>${group.map(matchCard).join('')}</div>`;
+ }).join('');
+}
+function matchCard(m){
+ const isFav=favorites.includes(m.homeId)||favorites.includes(m.awayId);
+ const hscore=m.hs==null?'-':m.hs,ascore=m.as==null?'-':m.as;
+ return `<div class="match" onclick="showMatch(${Number(m.id)})"><div class="time ${m.status==='live'?'live':''}">${escapeHTML(clockText(m))}</div><div class="teams"><div class="team">${crest(m.homeLogo,m.home)}${escapeHTML(m.home)}</div><div class="team">${crest(m.awayLogo,m.away)}${escapeHTML(m.away)}</div></div><div class="scores"><span>${hscore}</span><span>${ascore}</span></div><button class="star ${isFav?'on':''}" aria-label="Favourite" onclick="event.stopPropagation();toggleFavorite(${Number(m.homeId)},${Number(m.awayId)},'${escapeHTML(m.home).replace(/'/g,"\\'")}','${escapeHTML(m.away).replace(/'/g,"\\'")}')">${isFav?'★':'☆'}</button></div>`;
+}
+function toggleFavorite(homeId,awayId,home,away){
+ const teams=[{id:homeId,name:home},{id:awayId,name:away}];
+ teams.forEach(t=>{if(!t.id)return;const i=favorites.findIndex(x=>x.id===t.id);if(i>=0)favorites.splice(i,1);else favorites.push(t);});
+ localStorage.setItem('zulli_favorites',JSON.stringify(favorites));renderMatches();renderFavorites();toast('Favourite teams updated');
+}
+function renderFavorites(){
+ const c=$('favoriteContainer');if(!favorites.length){c.innerHTML='<div class="empty"><strong>⭐</strong>No favourite teams yet.<br>Tap the star beside a team to save it.</div>';return;}
+ c.innerHTML=favorites.map(t=>`<div class="comp"><span class="flag">⭐</span><div><b>${escapeHTML(t.name)}</b><small>Favourite team</small></div><button onclick="removeFavorite(${Number(t.id)})">Remove</button></div>`).join('');
+ const related=allMatches.filter(m=>favorites.some(t=>t.id===m.homeId||t.id===m.awayId));
+ c.innerHTML+=related.length?'<div class="section-head"><h3>Matches involving favourites</h3></div>'+related.map(matchCard).join(''):'<p class="muted">No matching fixtures in the currently loaded section.</p>';
+}
+function removeFavorite(id){favorites=favorites.filter(t=>t.id!==id);localStorage.setItem('zulli_favorites',JSON.stringify(favorites));renderFavorites();renderMatches();}
+function renderCompetitions(){$('competitionContainer').innerHTML=LEAGUES.map(c=>`<div class="comp"><span class="flag">${c[0]}</span><div><b>${c[1]}</b><small>${c[2]} · Browse matches using search</small></div><button onclick="goSearch('${c[1].replace(/'/g,"\\'")}')">View</button></div>`).join('');}
+function goSearch(name){const btn=document.querySelector('.nav');navigate('home',btn);$('searchInput').value=name;setFilter('today',document.querySelector('[data-filter="today"]'));}
+async function showMatch(id){
+ const m=allMatches.find(x=>x.id===id);if(!m)return;
+ $('modalDetails').innerHTML=`<div class="modal-status">${escapeHTML(m.long||m.short)} · ${escapeHTML(m.league)}</div><div class="modal-teams"><div class="modal-team">${m.homeLogo?`<img src="${escapeHTML(m.homeLogo)}">`:'⚽'}<b>${escapeHTML(m.home)}</b></div><div class="modal-score">${m.hs??'-'} - ${m.as??'-'}</div><div class="modal-team">${m.awayLogo?`<img src="${escapeHTML(m.awayLogo)}">`:'⚽'}<b>${escapeHTML(m.away)}</b></div></div><h3 class="detail-title">Match information</h3><div class="detail-row"><span>Competition</span><b>${escapeHTML(m.league)}</b></div><div class="detail-row"><span>Country</span><b>${escapeHTML(m.country)}</b></div><div class="detail-row"><span>Status</span><b>${escapeHTML(m.long||m.short)}</b></div><div class="detail-row"><span>Time (Nigeria)</span><b>${escapeHTML(clockText(m))}</b></div><div class="detail-row"><span>Venue</span><b>${escapeHTML(m.venue||'Not supplied')}</b></div><p class="muted" style="line-height:1.6;margin-top:13px">Detailed statistics, lineups and match events will be added in a later upgrade.</p>`;
+ $('matchModal').classList.add('show');
+}
+function hideModal(){$('matchModal').classList.remove('show');}
+function toast(msg){const t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',2000);}
+function updateClock(){$('clock').textContent=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Lagos'})+' WAT';}
+function scheduleRefresh(){clearInterval(refreshTimer);refreshTimer=setInterval(()=>{if(currentFilter==='live')loadMatches('live');},1200000);}
+renderCompetitions();renderFavorites();updateClock();setInterval(updateClock,30000);loadMatches('live');scheduleRefresh();
+</script>
+</body>
+</html>

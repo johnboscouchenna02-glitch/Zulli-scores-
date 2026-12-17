@@ -1,0 +1,8 @@
+[build]
+  publish = "public"
+
+[functions]
+  directory = "netlify/functions"
+
+[functions."football"]
+  node_bundler = "esbuild"
