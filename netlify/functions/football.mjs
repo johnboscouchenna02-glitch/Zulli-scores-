@@ -1,4 +1,4 @@
-const API_URL = "https://v3.football.api-sports.io/fixtures";
+const API_BASE = "https://v3.football.api-sports.io";
 const TIMEZONE = "Africa/Lagos";
 
 function getNigeriaDate() {
@@ -36,10 +36,13 @@ export default async function handler(request) {
     const url = new URL(request.url);
     const type = url.searchParams.get("type") || "live";
 
+    let endpoint = "/fixtures";
+
     const params = new URLSearchParams({
       timezone: TIMEZONE
     });
 
+    // MATCH LISTS
     switch (type) {
       case "live":
         params.set("live", "all");
@@ -57,6 +60,37 @@ export default async function handler(request) {
         params.set("last", "50");
         break;
 
+      // MATCH CENTRE DETAILS
+      case "details": {
+        const id = url.searchParams.get("id");
+        const section = url.searchParams.get("section");
+
+        if (!id || !/^\d+$/.test(id)) {
+          return Response.json(
+            { error: "A valid fixture ID is required." },
+            { status: 400 }
+          );
+        }
+
+        const endpoints = {
+          events: "/fixtures/events",
+          statistics: "/fixtures/statistics",
+          lineups: "/fixtures/lineups"
+        };
+
+        if (!endpoints[section]) {
+          return Response.json(
+            { error: "Invalid match details section." },
+            { status: 400 }
+          );
+        }
+
+        endpoint = endpoints[section];
+        params.set("fixture", id);
+
+        break;
+      }
+
       default:
         return Response.json(
           { error: "Invalid match type." },
@@ -64,8 +98,9 @@ export default async function handler(request) {
         );
     }
 
+    // REQUEST FOOTBALL API
     const response = await fetch(
-      `${API_URL}?${params.toString()}`,
+      `${API_BASE}${endpoint}?${params.toString()}`,
       {
         method: "GET",
         headers: {
@@ -87,7 +122,10 @@ export default async function handler(request) {
       );
     }
 
-    if (data.errors && Object.keys(data.errors).length > 0) {
+    if (
+      data.errors &&
+      Object.keys(data.errors).length > 0
+    ) {
       return Response.json(
         {
           error: "Football API returned an error.",
@@ -97,10 +135,13 @@ export default async function handler(request) {
       );
     }
 
+    // SUCCESS
     return Response.json(data, {
       status: 200,
       headers: {
-        "Cache-Control": "no-store"
+        "Cache-Control": type === "details"
+          ? "public, max-age=30"
+          : "no-store"
       }
     });
 
@@ -113,4 +154,4 @@ export default async function handler(request) {
       { status: 500 }
     );
   }
-  }
+}
