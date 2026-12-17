@@ -2,17 +2,11 @@ const API_BASE = "https://v3.football.api-sports.io";
 const TIMEZONE = "Africa/Lagos";
 
 const FINISHED_STATUSES = [
-  "FT",
-  "AET",
-  "PEN",
-  "AWD",
-  "WO"
+  "FT", "AET", "PEN", "AWD", "WO"
 ];
 
 const UPCOMING_STATUSES = [
-  "NS",
-  "TBD",
-  "PST"
+  "NS", "TBD", "PST"
 ];
 
 function getNigeriaDate(offset = 0) {
@@ -38,18 +32,7 @@ function getNigeriaDate(offset = 0) {
   return date.toISOString().slice(0, 10);
 }
 
-function sortMatches(matches, type) {
-  return matches.sort((a, b) => {
-    const dateA = new Date(a.fixture.date).getTime();
-    const dateB = new Date(b.fixture.date).getTime();
-
-    return type === "finished"
-      ? dateB - dateA
-      : dateA - dateB;
-  });
-}
-
-async function apiRequest(endpoint, params, apiKey) {
+async function fetchFootball(endpoint, params, apiKey) {
   const response = await fetch(
     `${API_BASE}${endpoint}?${params.toString()}`,
     {
@@ -61,116 +44,115 @@ async function apiRequest(endpoint, params, apiKey) {
     }
   );
 
-  if (response.status === 204) {
-    return [];
-  }
-
   const data = await response.json();
 
-  if (!response.ok) {
-    throw new Error(
-      JSON.stringify(
-        data.errors || data.message || data
-      )
-    );
-  }
-
-  if (
+  if (!response.ok || (
     data.errors &&
     Object.keys(data.errors).length > 0
-  ) {
-    throw new Error(
-      JSON.stringify(data.errors)
-    );
+  )) {
+    throw new Error(JSON.stringify({
+      status: response.status,
+      errors: data.errors || data.message || data
+    }));
   }
 
-  return data.response || [];
+  return data;
 }
 
-// Retrieve fixtures for one calendar date.
 async function getFixturesForDate(date, apiKey) {
   const params = new URLSearchParams({
     date,
     timezone: TIMEZONE
   });
 
-  return apiRequest("/fixtures", params, apiKey);
-}
-
-// Retrieve fixtures across multiple dates.
-async function getFixturesForRange(start, end, apiKey) {
-  const dates = [];
-
-  for (let day = start; day <= end; day++) {
-    dates.push(getNigeriaDate(day));
-  }
-
-  const allMatches = [];
-
-  // Make requests in smaller batches.
-  for (let i = 0; i < dates.length; i += 5) {
-    const batch = dates.slice(i, i + 5);
-
-    const responses = await Promise.all(
-      batch.map(date =>
-        getFixturesForDate(date, apiKey)
-      )
-    );
-
-    responses.forEach(matches => {
-      allMatches.push(...matches);
-    });
-  }
-
-  // Remove duplicate fixtures.
-  const uniqueMatches = Array.from(
-    new Map(
-      allMatches.map(match => [
-        match.fixture.id,
-        match
-      ])
-    ).values()
+  const data = await fetchFootball(
+    "/fixtures",
+    params,
+    apiKey
   );
 
-  return uniqueMatches;
+  return data.response || [];
+}
+
+async function getFixturesForWindow(apiKey) {
+  // The free plan currently permits this rolling date window.
+  const dates = [
+    getNigeriaDate(-1),
+    getNigeriaDate(0),
+    getNigeriaDate(1)
+  ];
+
+  const results = await Promise.all(
+    dates.map(date => getFixturesForDate(date, apiKey))
+  );
+
+  const unique = new Map();
+
+  results.flat().forEach(match => {
+    if (match.fixture?.id) {
+      unique.set(match.fixture.id, match);
+    }
+  });
+
+  return [...unique.values()];
+}
+
+function sortMatches(matches, type) {
+  return matches.sort((a, b) => {
+    const dateA = new Date(a.fixture.date).getTime();
+    const dateB = new Date(b.fixture.date).getTime();
+
+    return type === "finished"
+      ? dateB - dateA
+      : dateA - dateB;
+  });
+}
+
+function jsonError(message, details, status = 500) {
+  return Response.json(
+    { error: message, details },
+    {
+      status,
+      headers: {
+        "Cache-Control": "no-store"
+      }
+    }
+  );
 }
 
 export default async function handler(request) {
   try {
     if (request.method !== "GET") {
-      return Response.json(
-        { error: "Only GET requests are allowed." },
-        { status: 405 }
+      return jsonError(
+        "Only GET requests are allowed.",
+        null,
+        405
       );
     }
 
     const apiKey = Netlify.env.get("FOOTBALL_API_KEY");
 
     if (!apiKey) {
-      return Response.json(
-        {
-          error: "Football API key is missing. Check Netlify settings."
-        },
-        { status: 500 }
+      return jsonError(
+        "Football API key is missing.",
+        "Check your Netlify environment variables."
       );
     }
 
     const url = new URL(request.url);
-
     const type = url.searchParams.get("type") || "live";
 
-    let results = [];
-    let endpoint = "/fixtures";
-    let params = new URLSearchParams();
+    let data;
 
     switch (type) {
-
-      // LIVE MATCHES
       case "live": {
-        params.set("live", "all");
+        const params = new URLSearchParams({
+          live: "all",
+          timezone: TIMEZONE
+        });
 
-        results = await apiRequest(
-          endpoint,
+        data = await fetchFootball(
+          "/fixtures",
           params,
           apiKey
         );
@@ -178,65 +160,63 @@ export default async function handler(request) {
         break;
       }
 
-      // TODAY'S MATCHES
       case "today": {
-        results = await getFixturesForDate(
-          getNigeriaDate(),
+        const params = new URLSearchParams({
+          date: getNigeriaDate(),
+          timezone: TIMEZONE
+        });
+
+        data = await fetchFootball(
+          "/fixtures",
+          params,
           apiKey
         );
 
         break;
       }
 
-      // UPCOMING MATCHES: TODAY + NEXT 30 DAYS
-      case "upcoming": {
-        results = await getFixturesForRange(
-          0,
-          30,
-          apiKey
-        );
-
-        results = results.filter(match =>
-          UPCOMING_STATUSES.includes(
-            match.fixture?.status?.short
-          )
-        );
-
-        results = sortMatches(results, "upcoming");
-
-        break;
-      }
-
-      // FINISHED MATCHES: PREVIOUS 30 DAYS
+      case "upcoming":
       case "finished": {
-        results = await getFixturesForRange(
-          -30,
-          0,
-          apiKey
-        );
+        let matches = await getFixturesForWindow(apiKey);
 
-        results = results.filter(match =>
-          FINISHED_STATUSES.includes(
-            match.fixture?.status?.short
-          )
-        );
+        if (type === "upcoming") {
+          matches = matches.filter(match =>
+            UPCOMING_STATUSES.includes(
+              match.fixture?.status?.short
+            )
+          );
+        } else {
+          matches = matches.filter(match =>
+            FINISHED_STATUSES.includes(
+              match.fixture?.status?.short
+            )
+          );
+        }
 
-        results = sortMatches(results, "finished");
+        matches = sortMatches(matches, type);
+
+        data = {
+          get: "fixtures",
+          parameters: {
+            window: "Free-plan permitted date window"
+          },
+          errors: [],
+          results: matches.length,
+          response: matches
+        };
 
         break;
       }
 
-      // MATCH CENTRE
       case "details": {
         const id = url.searchParams.get("id");
         const section = url.searchParams.get("section");
 
         if (!id || !/^\d+$/.test(id)) {
-          return Response.json(
-            {
-              error: "A valid fixture ID is required."
-            },
-            { status: 400 }
+          return jsonError(
+            "A valid fixture ID is required.",
+            null,
+            400
           );
         }
 
@@ -247,70 +227,53 @@ export default async function handler(request) {
         };
 
         if (!endpoints[section]) {
-          return Response.json(
-            {
-              error: "Invalid match details section."
-            },
-            { status: 400 }
+          return jsonError(
+            "Invalid match details section.",
+            null,
+            400
           );
         }
 
-        endpoint = endpoints[section];
+        const params = new URLSearchParams({
+          fixture: id
+        });
 
-        params.set("fixture", id);
-
-        results = await apiRequest(
-          endpoint,
+        data = await fetchFootball(
+          endpoints[section],
           params,
           apiKey
         );
 
-        return Response.json(
-          {
-            results: results.length,
-            response: results
-          },
-          {
-            status: 200,
-            headers: {
-              "Cache-Control": "public, max-age=30"
-            }
-          }
-        );
+        break;
       }
 
       default:
-        return Response.json(
-          { error: "Invalid match type." },
-          { status: 400 }
+        return jsonError(
+          "Invalid match type.",
+          null,
+          400
         );
     }
 
-    return Response.json(
-      {
-        results: results.length,
-        response: results
-      },
-      {
-        status: 200,
-        headers: {
-          "Cache-Control":
-            type === "finished"
-              ? "public, max-age=1800"
-              : type === "upcoming"
-                ? "public, max-age=900"
-                : "no-store"
-        }
+    return Response.json(data, {
+      status: 200,
+      headers: {
+        "Cache-Control": "no-store"
       }
-    );
+    });
 
   } catch (error) {
-    return Response.json(
-      {
-        error: "Football API returned an error.",
-        details: error.message
-      },
-      { status: 502 }
+    let details = error.message;
+
+    try {
+      details = JSON.parse(error.message);
+    } catch {
+      // Keep the original error message.
+    }
+
+    return jsonError(
+      "Football API returned an error.",
+      details
     );
   }
 }
